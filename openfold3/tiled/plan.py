@@ -9,10 +9,10 @@ peak device memory per rank is modelled as
          + 3 * 1024 * N * 64 * 4 B      (MSA embedding and its updates)
          + 4 GiB                        (weights, CUDA context, tiles)
 
-and time as t_stage * (N / 4,810)³ / P, from 4,810-token runs on GH200, with
-the trunk scaled by its cycle count (recycles + 1).
-# ponytail: constants fitted to GH200 runs at 4,810 tokens;
-# refit from larger runs, and add A100 rows, as measurements land.
+and time as t_stage * (N / 4,810)³ / P, the trunk scaled by its cycle count
+(recycles + 1).
+# ponytail: constants fitted to GH200 runs at 4,810 tokens; refit from larger
+# runs, and add A100 rows, as measurements land.
 """
 
 import argparse
@@ -26,8 +26,7 @@ from openfold3.tiled.layout import padded
 # confidence: per-sample z, its transpose and the 64-channel PDE logits.
 CHANNELS = {"trunk": 450, "diffusion": 400, "confidence": 330}
 # Seconds at 4,810 tokens, P = 1 equivalent (2 x the P = 2 times), GH200, plain
-# attention, TF32 (t8 job 34514065); the trunk entry is per cycle. Within 11% of
-# the 12,480-token plain run (job 34514066).
+# attention, TF32; trunk is per cycle. Predicts a 12,480-token plain run within 11%.
 SECONDS_4810 = {"trunk": 900, "diffusion": 166, "confidence": 324}
 RECYCLES = 3  # stock's default, which the tiled CLI keeps
 GPU_GIB = {"gh200": 94.5, "a100": 79.2}

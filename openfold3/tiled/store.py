@@ -4,9 +4,8 @@
 A ``PairArray`` is one rank's row panel ``[rows, n_pad, *channels]`` of a
 global ``[n_pad, n_pad, *channels]`` tensor. The panel lives in one tier: the
 compute device, or (pinned) host memory when the device has no room.
-``stream_tiles`` moves tiles of host-tier panels to the device, prefetching
-the next tile on a side stream while the current one computes (CUDA/ROCm);
-elsewhere it copies synchronously.
+``stream_tiles`` moves tiles to the device, prefetching on CUDA/ROCm and
+copying synchronously elsewhere.
 """
 
 from collections.abc import Iterable, Iterator

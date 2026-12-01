@@ -112,8 +112,8 @@ def input_embedder(
     Returns:
         (s_input, s_init, z_init): ``[n_pad, c_s_input]`` and ``[n_pad, c_s]``,
         replicated, and ``z_init(rows, cols)``, which builds one tile of the
-        pair embedding. It is rebuilt each cycle rather than held, which saves
-        a c_z panel (80 GB / P at 12.5k tokens).
+        pair embedding. Rebuilt each cycle rather than held, saving a c_z
+        panel (80 GB / P at 12.5k tokens).
     """
     n, n_pad = batch["token_mask"].shape[-1], part.n_pad
     dtype = emb.linear_s.weight.dtype

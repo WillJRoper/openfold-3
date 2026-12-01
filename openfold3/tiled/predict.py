@@ -3,10 +3,9 @@
 
 Stages: ``trunk`` (s_input, s, z), ``diffusion`` (positions), then
 ``confidence`` (rank 0's stock-format scores; not checkpointed). With a
-checkpoint directory, a finished stage is loaded instead of recomputed, at
-whatever rank count this run has, and rank 0's RNG resumes where it stopped.
-``stop_after`` ends the run after a stage, so long runs can be split across
-queue-limited jobs.
+checkpoint directory, finished stages are loaded rather than recomputed, at any
+rank count, and rank 0's RNG resumes where it stopped. ``stop_after`` ends the
+run after a stage, to split long runs across time-limited jobs.
 """
 
 import logging
@@ -65,14 +64,14 @@ def predict(
     Args:
         comm: Communicator.
         model: Stock ``OpenFold3``, eval mode.
-        batch: From ``model.share_batch``.
+        batch: From ``tiled.model.share_batch``.
         num_cycles: Trunk cycles.
         noise_schedule: Stock ``create_noise_schedule`` output.
         n_samples: Diffusion samples.
         chunk: Triangle-multiplication channel chunk.
         tile_rows: Rows per tile.
         device: Compute device.
-        flags: Trunk attention kernel flags.
+        flags: Attention kernel flags (trunk and confidence Pairformers).
         ckpt: Stage checkpoint directory, or None.
         stop_after: ``"trunk"`` or ``"diffusion"`` to stop once that stage is
             saved.

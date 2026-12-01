@@ -283,7 +283,7 @@ def sample_diffusion(
 ):
     """Tiled ``SampleDiffusion.forward`` at inference (no pocket sampling).
 
-    Run under ``torch.no_grad()`` and fp32 autocast, as stock ``_rollout`` does.
+    Call under ``torch.no_grad()`` and fp32 autocast, as stock ``_rollout`` does.
 
     Args:
         comm: Communicator.

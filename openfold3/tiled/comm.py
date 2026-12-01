@@ -3,11 +3,11 @@
 
 ``Comm`` has four operations: a paired send/receive, all-gather, broadcast and
 barrier. ``SingleComm`` serves one rank with no library; ``TorchComm`` wraps
-``torch.distributed`` (NCCL on CUDA, gloo on CPU). An ``mpi4py`` backend can
-sit behind the same interface if ever needed.
+``torch.distributed`` (NCCL on CUDA, gloo on CPU). An ``mpi4py`` backend would
+fit the same interface.
 
-``ring`` and ``transpose`` are the patterns the tiled ops use.
-Both are synchronous for now: a hop finishes before the caller computes on it.
+``ring`` and ``transpose`` are the patterns the tiled ops use. Both are
+synchronous: a hop finishes before the caller computes on it.
 # ponytail: no overlap of communication with compute yet; add a prefetching
 # ring if profiles show the exchange matters.
 """
@@ -81,11 +81,11 @@ class TorchComm(Comm):
     """``torch.distributed`` backend.
 
     Ranks come from the launcher: Slurm's ``srun`` (``SLURM_PROCID``,
-    ``SLURM_NTASKS``) or ``torchrun`` (``RANK``, ``WORLD_SIZE``). The process
-    group must already be initialised, or ``init`` creates one.
+    ``SLURM_NTASKS``) or ``torchrun`` (``RANK``, ``WORLD_SIZE``). Construct
+    after the process group exists, or call ``init`` to create it.
 
-    NCCL moves only GPU tensors, so host-tier tensors are staged through a
-    device buffer (a bounce buffer) and results copied back.
+    NCCL moves only GPU tensors, so host-tier tensors go through a device
+    bounce buffer and results are copied back.
     # ponytail: the bounce buffer is allocated per call; preallocate it from
     # a fixed budget if allocation shows up in profiles.
     """

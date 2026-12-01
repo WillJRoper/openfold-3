@@ -1,9 +1,9 @@
 # SPDX-License-Identifier: Apache-2.0
 """How the rows of an N x N pair tensor are divided among ranks.
 
-v1 uses 1D row panels: each rank owns a contiguous block of rows and every
-column. A 2D grid would add a column split here; callers only ask
-a ``Partition`` which rows a rank owns and which tiles to visit.
+Each rank owns a 1D row panel: a contiguous block of rows, every column. A
+2D grid would add a column split here only; callers just ask a ``Partition``
+which rows a rank owns and which tiles to visit.
 """
 
 from collections.abc import Iterator
