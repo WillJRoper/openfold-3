@@ -66,6 +66,12 @@ run_openfold predict --query_json=examples/example_inference_inputs/query_ubiqui
 
 More information on how to customize your inference prediction can be found at our documentation home at https://openfold-3.readthedocs.io/en/latest/. More examples for inputs and outputs can be found in our [HuggingFace examples](https://huggingface.co/OpenFold/OpenFold3/tree/main/examples/common_examples).
 
+## Multi-GPU inference for large inputs
+
+This fork adds `python -m openfold3.tiled.run`, which runs stock inference
+with the pair representation split across GPUs, for inputs too large for one
+GPU (about 4,000 tokens and up). See [docs/tiled/README.md](docs/tiled/README.md).
+
 ## Benchmarking
 
 **OpenFold3-preview-2 results:**
