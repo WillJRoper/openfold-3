@@ -12,13 +12,12 @@ every row shares, is gathered (N² x heads; 2.5 GB fp32 at 12.5k). Rows go
 through OF3's own ``Attention`` in stock shapes, so its fused kernels apply.
 
 Ending node: ``PairBlock`` runs the same module on zᵀ with
-``transpose_bias=True`` (``latent/base_blocks.py``). Its bias is therefore
-``linear_z(LN(z))`` in z's own orientation, built from the untransposed
-panels; queries, keys and values come from zᵀ, so z is transposed there and
-back.
+``transpose_bias=True`` (``latent/base_blocks.py``), so the bias is
+``linear_z(LN(z))`` in z's orientation, built from the untransposed panels,
+while q, k and v come from zᵀ: z is transposed there and back.
 
-Pair-bias attention updates the single representation s: each rank computes
-the queries of its own rows (its bias rows are local) against every key, and
+Pair-bias attention updates the single representation s: each rank attends
+the queries of its own rows (whose bias rows are local) over every key, then
 the rows are gathered.
 """
 
@@ -154,8 +153,8 @@ def pair_bias_attention(
 def choose_backend(mod, z_rows: torch.Tensor, device, candidates=BACKENDS, reps=2):
     """Picks the fastest attention backend that matches the plain path.
 
-    Runs each candidate on one row block (stock shapes, random bias), rejects
-    any that error or disagree with ``plain`` beyond fp32 rounding, and
+    Runs each candidate on one row block (stock shapes, random bias), drops
+    any that errors or differs from ``plain`` beyond rtol = atol = 1e-3, and
     returns the fastest.
 
     Args:

@@ -10,9 +10,9 @@ at inference (dropout off, ``_mask_trans=True``):
     s += attn_pair_bias(s, z, single_mask)
     s += single_transition(s, mask=single_mask)
 
-The single representation is token-sized and identical on every rank: the
-pair-bias update is gathered, and the single transition is pointwise per
-token, so every rank computes it alike.
+The single representation s is token-sized and replicated: the pair-bias
+update is gathered, and every rank applies the per-token single transition
+identically.
 """
 
 import torch

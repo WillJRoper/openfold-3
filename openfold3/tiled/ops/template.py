@@ -8,8 +8,8 @@ slots at once ([T, N, N, c_t]) and averages them, empty slots included:
     t_s = LN(pair_stack(t_s))                       (2 PairBlocks, tri-mul first)
     update = linear_t(relu(sum_s t_s / T))
 
-Here each slot is embedded, run through the tiled pair blocks and added to one
-accumulator, so only one slot's c_t panel is live at a time.
+Here slots are embedded, run through the tiled pair blocks and summed into an
+accumulator one at a time, so only one slot's c_t panel is live.
 """
 
 import torch

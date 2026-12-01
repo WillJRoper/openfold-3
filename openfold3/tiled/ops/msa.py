@@ -8,8 +8,8 @@ only the pair panels are split. Stock code: ``layers/outer_product_mean.py``,
 * Outer product mean: rows i of z need columns i of a and all of b, both
   computed from the replicated m, so each rank fills its own rows.
 * Pair-weighted averaging: weights for query token q come from z row q
-  (local), values from all of m; each rank updates MSA columns of its rows,
-  and the columns are gathered.
+  (local), values from all of m; each rank updates the MSA columns of its
+  rows, then the columns are gathered.
 """
 
 import torch
@@ -86,9 +86,9 @@ def pair_weighted_averaging(
 
 
 def _chunked(trans, m, mask, rows: int = 64):
-    """``trans(m, mask)`` over MSA rows in chunks, as stock's
-    ``transition_ckpt_chunk_size``: the SwiGLU hidden over the whole MSA is
-    1,024 x N x 512 fp32 (26 GB at 12.5k tokens) on every rank."""
+    """``trans(m, mask)`` in chunks of MSA rows, like stock's
+    ``transition_ckpt_chunk_size``; unchunked, the SwiGLU hidden is
+    1,024 x N x 512 fp32 (26 GB at 12.5k tokens) per rank."""
     return torch.cat(
         [
             trans(m[i : i + rows], mask=mask[i : i + rows])

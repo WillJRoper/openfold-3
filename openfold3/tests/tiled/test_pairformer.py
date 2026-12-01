@@ -1,9 +1,9 @@
 # SPDX-License-Identifier: Apache-2.0
 """Tiled Pairformer block and stack match stock OpenFold3.
 
-Random weights, fp64 on CPU, 1-4 ranks, masked padding. The reference is the
-stock module's inference path (``inplace_safe=True``, chunked) and its
-training-style path; both must agree with the tiled run.
+Random weights, fp64 on CPU, 1-4 ranks, masked padding. The tiled run must
+match stock's inference path (``inplace_safe=True``, chunked) in s and z, and
+stock's training path must give the same z.
 """
 
 import pytest

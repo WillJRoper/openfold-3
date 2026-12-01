@@ -3,8 +3,8 @@
 
 LayerNorm, Linear, SwiGLU transitions, gating and masking need no
 communication: the stock OpenFold3 module runs on each tile of this rank's
-panel. The maths is the stock module's own; only the GEMM shapes
-differ, so results agree to rounding, not bitwise.
+panel. Only GEMM shapes differ from stock, so results agree to rounding, not
+bitwise.
 """
 
 from collections.abc import Callable
@@ -24,8 +24,8 @@ def map_tiles(
 ) -> None:
     """Writes ``fn(src_tile, *extra_tiles)`` into ``out`` tile by tile.
 
-    ``out`` may be ``src`` (in place), since each tile is read before its own
-    write and no other tile depends on it.
+    ``out`` may be ``src`` (in place): tiles are disjoint and each is read
+    before it is written.
 
     Args:
         fn: Maps ``[rows, cols, C_in]`` (plus matching extra tiles, e.g. a

@@ -141,7 +141,7 @@ def _run_apb(comm, n, tile_rows):
             tile_rows=tile_rows,
             device="cpu",
         )
-    # Padding query rows attend over valid keys only, like stock; compare all rows.
+    # Padding query rows attend over valid keys, as in stock: compare all rows.
     torch.testing.assert_close(
         got, want, rtol=1e-10, atol=1e-10 * want.abs().max().item()
     )

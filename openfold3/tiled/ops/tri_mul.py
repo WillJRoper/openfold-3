@@ -10,11 +10,11 @@ Stock maths (``layers/triangular_multiplicative_update.py``), with
     z += sigmoid(linear_g(LN z)) * linear_z(layer_norm_out(x))
 
 Tiled: channels are independent until ``layer_norm_out``, so the
-contraction runs one channel chunk at a time. Each chunk of a and b is
-projected on the fly from this rank's rows; the b chunk travels the ring, and
-each received block fills columns of x. Incoming is outgoing applied to zᵀ:
-one transpose of z (and the mask) gives every rank the rows it needs. The
-output gate always uses the untransposed z.
+contraction runs one channel chunk at a time: the a and b chunks are
+projected from this rank's rows, the b chunk travels the ring, and each
+received block fills columns of x. Incoming is outgoing on zᵀ: one transpose
+of z and the mask gives every rank the rows it needs. The output gate always
+uses the untransposed z.
 """
 
 import torch
@@ -28,9 +28,9 @@ from openfold3.tiled.store import PairArray
 
 
 def _gated(mod, which: str, ln: torch.Tensor, m: torch.Tensor, cs: slice):
-    """Channels ``cs`` of ``a`` or ``b``: mask * sigmoid(g(LN z)) * p(LN z).
+    """Channels ``cs`` of ``a`` or ``b`` (mask * sigmoid(g(LN z)) * p(LN z)).
 
-    Uses the module's own weights, sliced, so only the chunk is computed.
+    Slices the module's weights so only the chunk is computed.
     """
     p, g = getattr(mod, f"linear_{which}_p"), getattr(mod, f"linear_{which}_g")
 

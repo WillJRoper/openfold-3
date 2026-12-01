@@ -2,9 +2,8 @@
 """Tiled triangle multiplication matches stock OpenFold3.
 
 fp64 on CPU, 1-4 ranks, uneven panels, minimum tiles and channel chunks,
-masked padding, against both stock code paths: the training path and the
-in-place chunked inference path (``_inplace_chunk_size=256``) that
-``predict`` uses.
+masked padding, against stock's training path and its in-place chunked
+inference path (default ``_inplace_chunk_size=256``).
 """
 
 import pytest
@@ -58,7 +57,7 @@ def _run(
     mp = PairArray.from_full(mask, part, comm.rank)
     with torch.no_grad():
         tri_mul(comm, mod, zp, mp, chunk=chunk, tile_rows=tile_rows, device=device)
-    # Compare updates, not z + update: a large z would hide errors in the sum.
+    # Compare updates, not z + update: a large z would hide errors.
     got, want = zp.gather_full(comm) - z, train - z
     scale = want.abs().max().item()
     torch.testing.assert_close(got, want, rtol=tol, atol=tol * scale)
@@ -81,8 +80,7 @@ def _check(comm, *args):
 
 @pytest.mark.parametrize("outgoing", [True, False])
 def test_padding_does_not_change_valid_region(outgoing):
-    # The model runs at n_pad with padding masked; the valid region must equal
-    # stock OF3 run at the true size.
+    # Run at n_pad with padding masked; the valid region must equal stock at n.
     n = 37
     mod, z, mask = _setup(n, outgoing)
     part = Partition(n, 1)

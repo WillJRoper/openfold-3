@@ -1,8 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """Every OpenFold3 attribute the tiled ops call into exists, with the expected shape.
 
-An upstream rename or restructure fails here, in one place, instead of deep
-inside a tiled op.
+An upstream rename or restructure fails here, not deep inside a tiled op.
 """
 
 from openfold3.core.model.latent.pairformer import PairFormerBlock
@@ -39,9 +38,8 @@ def test_pair_stack():
         assert _shape(tm.linear_g) == (C_Z, C_Z)
         assert _shape(tm.linear_z) == (C_Z, HIDDEN)
         assert tm.layer_norm_in.c_in == (C_Z,) and tm.layer_norm_out.c_in == (HIDDEN,)
-    # Both are starting-node modules: PairBlock makes the second an ending-node
-    # attention by transposing z around it (latent/base_blocks.py), and the
-    # tiled ending-node op relies on exactly that.
+    # Both are starting-node modules: PairBlock makes the second ending-node by
+    # transposing z around it (latent/base_blocks.py); the tiled op relies on it.
     assert ps.tri_att_start.starting and ps.tri_att_end.starting
     for ta in (ps.tri_att_start, ps.tri_att_end):
         assert _shape(ta.linear_z) == (HEADS, C_Z)
