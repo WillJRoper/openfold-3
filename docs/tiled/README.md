@@ -49,7 +49,7 @@ Stock options, same meaning: `--query_json`, `--runner_yaml`,
 | `--chunk` | 32 | Channel chunk for triangle multiplication. |
 | `--checkpoint` | off | Save trunk and diffusion outputs so a killed job can resume. |
 | `--stop_after` | none | `trunk` or `diffusion`: stop after that stage. Needs `--checkpoint`. |
-| `--deterministic` | off | Deterministic kernels: same seed, rank count, settings and hardware give bitwise-identical outputs. Slower. |
+| `--deterministic` | off | Deterministic kernels where PyTorch has them. With the same seed, rank count and hardware, runs repeat bitwise unless PyTorch warned of an op without one. Slower. |
 
 ### Choosing the number of GPUs
 

@@ -76,8 +76,8 @@ def _args():
     p.add_argument(
         "--deterministic",
         action="store_true",
-        help="deterministic kernels: same seed, ranks and settings give "
-        "bitwise-identical outputs on the same hardware (slower)",
+        help="use deterministic kernels where PyTorch has them, warning where "
+        "it has none (slower)",
     )
     p.add_argument(
         "--stop_after",
