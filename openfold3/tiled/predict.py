@@ -14,6 +14,7 @@ from pathlib import Path
 
 import torch
 
+from openfold3.core.model.structure.pocket_constraints import _pocket_sampling_enabled
 from openfold3.tiled import checkpoint
 from openfold3.tiled.comm import Comm
 from openfold3.tiled.confidence import confidence
@@ -81,6 +82,8 @@ def predict(
         ``[1, n_samples, N_atom, 3]``, and on rank 0 ``confidence_scores``
         (stock layout); None if stopped early.
     """
+    if _pocket_sampling_enabled(batch):  # checked before hours of trunk
+        raise NotImplementedError("pocket sampling is not supported by tiled runs")
     n = batch["token_mask"].shape[-1]
     part = Partition(n, comm.size)
     # What each stage's output depends on, so a stale checkpoint is refused.

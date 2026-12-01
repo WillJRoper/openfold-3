@@ -27,7 +27,6 @@ import time
 import torch
 
 from openfold3.core.model.structure.augmentation import centre_random_augmentation
-from openfold3.core.model.structure.pocket_constraints import _pocket_sampling_enabled
 from openfold3.core.utils.atom_attention_block_utils import (
     convert_single_rep_to_blocks,
     get_block_indices,
@@ -317,8 +316,6 @@ def sample_diffusion(
     """
     sd = model.sample_diffusion
     dm = sd.diffusion_module
-    if _pocket_sampling_enabled(batch):
-        raise NotImplementedError("pocket sampling is not supported by tiled runs")
     part, rank = z.part, comm.rank
     n, n_pad = s_trunk.shape[0], part.n_pad
     dtype = s_trunk.dtype

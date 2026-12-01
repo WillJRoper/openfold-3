@@ -13,6 +13,7 @@ from openfold3.core.model.structure.diffusion_module import create_noise_schedul
 from openfold3.tests.tiled.ranks import run_ranks
 from openfold3.tests.tiled.test_confidence import _disorder
 from openfold3.tests.tiled.test_trunk import _batch, _model
+from openfold3.tiled.comm import SingleComm
 from openfold3.tiled.model import share_batch
 from openfold3.tiled.predict import predict
 
@@ -76,3 +77,19 @@ def test_stale_checkpoint_refused(tmp_path):
     run_ranks(1, _job, 29, ckpt, "trunk", None)
     with pytest.raises(ValueError, match="trunk checkpoint was made with"):
         run_ranks(1, _job, 29, ckpt, None, tmp_path / "out.pt", 2)
+
+
+def test_pocket_sampling_refused_before_trunk():
+    batch = {"pocket_sampling_enabled": torch.tensor([True])}  # no trunk inputs
+    with pytest.raises(NotImplementedError, match="pocket sampling"):
+        predict(
+            SingleComm(),
+            None,
+            batch,
+            num_cycles=1,
+            noise_schedule=None,
+            n_samples=1,
+            chunk=8,
+            tile_rows=8,
+            device="cpu",
+        )
