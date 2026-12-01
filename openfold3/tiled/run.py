@@ -179,7 +179,7 @@ def main():
         "flags": BACKENDS[a.attention],
         "stop_after": a.stop_after,
     }
-    done = failed = 0
+    done = stopped = 0
     items = iter(loader) if loader is not None else iter(())
     try:
         while True:
@@ -192,19 +192,21 @@ def main():
                     batch = next(items, None)
             if not broadcast_object(comm, {"go": batch is not None})["go"]:
                 break
-            ok = _one(comm, runner, lm, model, batch, kw, a)
-            done, failed = done + ok, failed + (not ok)
+            # Unlike stock, an exception ends the run rather than skipping
+            # the query: every rank would have to agree to skip it.
+            written = _one(comm, runner, lm, model, batch, kw, a)
+            done, stopped = done + written, stopped + (not written)
     finally:
         if rank == 0:
             runner.cleanup()
     if rank == 0:
-        logger.info("tiled predict: %d written, %d failed", done, failed)
+        logger.info("tiled predict: %d written, %d stopped early", done, stopped)
     if world > 1:
         torch.distributed.destroy_process_group()
 
 
 def _one(comm, runner, lm, model, batch, kw, a) -> bool:
-    """Predicts and writes one (query, seed). Returns whether outputs were written."""
+    """Predicts and writes one (query, seed). False if ``--stop_after`` ended it."""
     from openfold3.core.runners.writer import OF3OutputWriter
 
     rank = comm.rank
