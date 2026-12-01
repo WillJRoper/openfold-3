@@ -80,5 +80,6 @@ compressed `npz` instead of JSON, and `write_features` and
 ## Limitations
 
 - Pocket-constrained sampling is not supported.
+- An error in one query ends the run; stock skips that query and continues.
 - Tile and chunk sizes are set by hand. The only automatic memory decision is
   moving the diffusion bias cache to host memory when the GPU is short.
