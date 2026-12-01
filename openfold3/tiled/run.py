@@ -8,7 +8,7 @@ Rank 0 runs the stock front end (query set, completed-query skipping, MSA and
 template preprocessing, featurisation) and writes stock-format outputs; every
 rank loads the weights and shares the tiled work. The process group starts
 only after the front end is set up, because the stock data module changes
-behaviour under a world size above 1 (plan §4.5).
+behaviour under a world size above 1.
 """
 
 import argparse
@@ -61,7 +61,7 @@ def _args():
         choices=sorted(BACKENDS),
         default="plain",
         # Plain matches stock OF3's plain kernels; cuEq shifts stock's own
-        # outputs at about 2k tokens (docs/tiled/measurements.md, Gate B).
+        # outputs at about 2k tokens.
         help="triangle attention kernel (fused kernels need whole rows)",
     )
     p.add_argument("--tile_rows", type=int, default=64, help="rows per tile")

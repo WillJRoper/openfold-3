@@ -3,7 +3,7 @@
 
 Stock ``SampleDiffusion`` (``core/model/structure/diffusion_module.py``) calls
 ``DiffusionModule`` 200 times. Its only N² inputs do not depend on the noise
-level (plan §4.3), so they are built once, tile by tile, here:
+level, so they are built once, tile by tile, here:
 
 * the conditioned pair ``zc = transitions(linear_z(LN [z_trunk, relpos]))``
   (``DiffusionConditioning``), never stored whole;
@@ -101,7 +101,7 @@ def _bias_tier(nbytes: int, device) -> torch.device:
     Host-tier biases are copied to the device one block at a time, each step:
     on GH200 that is the 450 GB/s chip-to-chip link (about 0.13 s per step
     for 60 GB).
-    # ponytail: free-memory check at run time; plan.json replay (plan §4.4) is not built.
+    # ponytail: free-memory check at run time only; no up-front memory plan.
     """
     device = torch.device(device)
     if device.type != "cuda":

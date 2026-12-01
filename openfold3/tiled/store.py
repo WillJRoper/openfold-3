@@ -49,7 +49,7 @@ class PairArray:
             device: Tier: the compute device, or ``"cpu"`` for host memory.
             pin: Pin host memory so copies to the GPU can be asynchronous.
                 # ponytail: plain pinned allocation (PyTorch rounds it up to a
-                # power of two); switch to fixed slabs if T1.5 shows the waste.
+                # power of two); switch to fixed slabs if profiles show the waste.
 
         Returns:
             The array.

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-"""Tiled Pairformer block and stack match stock OpenFold3 (plan T4).
+"""Tiled Pairformer block and stack match stock OpenFold3.
 
 Random weights, fp64 on CPU, 1-4 ranks, masked padding. The reference is the
 stock module's inference path (``inplace_safe=True``, chunked) and its
@@ -93,7 +93,7 @@ def _run(comm, n, blocks, chunk, tile_rows):
         torch.testing.assert_close(
             got, want, rtol=1e-9, atol=1e-9 * want.abs().max().item()
         )
-    # s must be identical on every rank (plan §4.1).
+    # s must be identical on every rank.
     for other in comm.all_gather(s_got.contiguous()):
         torch.testing.assert_close(other, s_got, rtol=0, atol=0)
 

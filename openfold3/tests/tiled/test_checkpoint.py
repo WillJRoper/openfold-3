@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-"""Kill-and-resume matches an uninterrupted run (plan T6.5).
+"""Kill-and-resume matches an uninterrupted run.
 
 Each run is a fresh set of processes, as after a killed job. Same rank count:
 bitwise. Different rank count: within fp64 rounding.

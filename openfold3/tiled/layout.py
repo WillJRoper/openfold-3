@@ -2,7 +2,7 @@
 """How the rows of an N x N pair tensor are divided among ranks.
 
 v1 uses 1D row panels: each rank owns a contiguous block of rows and every
-column. A 2D grid (plan T10) would add a column split here; callers only ask
+column. A 2D grid would add a column split here; callers only ask
 a ``Partition`` which rows a rank owns and which tiles to visit.
 """
 
@@ -10,7 +10,7 @@ from collections.abc import Iterator
 from dataclasses import dataclass
 
 # N is padded to a multiple of this so fused attention kernels get an aligned
-# last dimension without making a padded copy (plan §4.1).
+# last dimension without making a padded copy.
 ALIGN = 16
 
 

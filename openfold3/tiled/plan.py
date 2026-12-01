@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """``python -m openfold3.tiled.plan``: memory and time per rank, and which P to use.
 
-No GPU or model needed (plan §7.5). For N tokens and P ranks, each stage's
+No GPU or model needed. For N tokens and P ranks, each stage's
 peak device memory per rank is modelled as
 
     peak = c_stage * N_pad² * 4 B / P   (row panels; channel-equivalents)
@@ -12,7 +12,7 @@ peak device memory per rank is modelled as
 and time as t_stage * (N / 4,810)³ / P, from 4,810-token runs on GH200, with
 the trunk scaled by its cycle count (recycles + 1).
 # ponytail: constants fitted to GH200 runs at 4,810 tokens;
-# refit from the T8 ladder, and add A100 rows, as measurements land.
+# refit from larger runs, and add A100 rows, as measurements land.
 """
 
 import argparse
@@ -73,9 +73,7 @@ def main():
             + ("  (diffusion bias cache on host)" if fits and peak > cap else "")
         )
     if best is None:
-        print(
-            f"no P up to {a.max_p} fits; host-tier pair panels are needed (plan §4.4)"
-        )
+        print(f"no P up to {a.max_p} fits; host-tier pair panels are needed")
         return
     nodes = math.ceil(best / 2) if a.gpu == "gh200" else math.ceil(best / 4)
     per = min(best, 2 if a.gpu == "gh200" else 4)

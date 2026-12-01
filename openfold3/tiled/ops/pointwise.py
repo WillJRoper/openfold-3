@@ -3,7 +3,7 @@
 
 LayerNorm, Linear, SwiGLU transitions, gating and masking need no
 communication: the stock OpenFold3 module runs on each tile of this rank's
-panel (plan §4.3). The maths is the stock module's own; only the GEMM shapes
+panel. The maths is the stock module's own; only the GEMM shapes
 differ, so results agree to rounding, not bitwise.
 """
 

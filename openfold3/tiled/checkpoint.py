@@ -1,11 +1,11 @@
 # SPDX-License-Identifier: Apache-2.0
-"""Stage checkpoints, resumable at any rank count (plan §4.8, T6.5).
+"""Stage checkpoints, resumable at any rank count.
 
 A stage (e.g. ``trunk``, ``diffusion``) is saved as:
 
 * ``{stage}.rank{r}.pt`` per rank: that rank's pair panels;
 * ``{stage}.meta.pt`` from rank 0: replicated tensors, the old partition, and
-  rank 0's CPU and CUDA RNG states (rank 0 makes every random draw, §4.6);
+  rank 0's CPU and CUDA RNG states (rank 0 makes every random draw);
 * ``{stage}.done``, written last, so a stage killed mid-save is ignored.
 
 Loading at a different rank count reads, for each new panel, the old panel

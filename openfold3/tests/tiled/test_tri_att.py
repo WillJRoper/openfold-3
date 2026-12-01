@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-"""Tiled triangle attention and pair-bias attention match stock OpenFold3 (T3).
+"""Tiled triangle attention and pair-bias attention match stock OpenFold3.
 
 fp64 on CPU, plain attention, 1-4 ranks, uneven panels, minimum tiles,
 asymmetric z, masked padding. The reference is stock code as ``PairBlock`` and

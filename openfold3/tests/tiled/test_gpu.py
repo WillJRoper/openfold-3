@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-"""GPU paths: host-tier panels streamed to the device, fp32 parity (plan T1)."""
+"""GPU paths: host-tier panels streamed to the device, fp32 parity."""
 
 import pytest
 import torch

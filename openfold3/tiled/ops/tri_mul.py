@@ -9,7 +9,7 @@ Stock maths (``layers/triangular_multiplicative_update.py``), with
     incoming: x[i, j, c] = sum_k a[k, i, c] * b[k, j, c]
     z += sigmoid(linear_g(LN z)) * linear_z(layer_norm_out(x))
 
-Tiled (plan §4.3): channels are independent until ``layer_norm_out``, so the
+Tiled: channels are independent until ``layer_norm_out``, so the
 contraction runs one channel chunk at a time. Each chunk of a and b is
 projected on the fly from this rank's rows; the b chunk travels the ring, and
 each received block fills columns of x. Incoming is outgoing applied to zᵀ:

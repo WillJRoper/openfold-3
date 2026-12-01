@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-"""Tiled diffusion sampling matches stock ``SampleDiffusion`` (plan T6).
+"""Tiled diffusion sampling matches stock ``SampleDiffusion``.
 
 Reduced OF3 with randomised weights (as ``test_trunk``), random trunk outputs,
 fp64 on CPU, 1-4 ranks, a few steps. Rank 0 makes stock's random draws in

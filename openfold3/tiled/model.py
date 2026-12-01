@@ -34,7 +34,7 @@ from openfold3.tiled.store import PairArray
 
 logger = logging.getLogger(__name__)
 TOKEN_KEYS = ("residue_index", "token_index", "asym_id", "entity_id", "sym_id")
-# Read only by rank 0 (MSA subsampling); the raw MSA never leaves it (plan §4.5).
+# Read only by rank 0 (MSA subsampling); the raw MSA never leaves it.
 MSA_KEYS = ("msa", "has_deletion", "deletion_value", "msa_mask", "num_paired_seqs")
 
 
@@ -113,7 +113,7 @@ def input_embedder(
         (s_input, s_init, z_init): ``[n_pad, c_s_input]`` and ``[n_pad, c_s]``,
         replicated, and ``z_init(rows, cols)``, which builds one tile of the
         pair embedding. It is rebuilt each cycle rather than held, which saves
-        a c_z panel (80 GB / P at 12.5k tokens; plan §4.3).
+        a c_z panel (80 GB / P at 12.5k tokens).
     """
     n, n_pad = batch["token_mask"].shape[-1], part.n_pad
     dtype = emb.linear_s.weight.dtype

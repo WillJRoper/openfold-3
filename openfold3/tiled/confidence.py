@@ -4,8 +4,7 @@
 Stock ``AuxiliaryHeadsAllAtom`` and ``get_confidence_scores``
 (``core/model/heads/head_modules.py``, ``core/metrics/``) hold every sample's
 pair logits at once (N² x 64 each). Here samples are streamed, one 4-block
-Pairformer each, and the pair heads are reduced where they are computed
-(plan §4.3):
+Pairformer each, and the pair heads are reduced where they are computed:
 
 * PAE and PDE: expected values per tile (N² per sample, gathered to rank 0);
   PDE and the distogram are symmetrised by a panel transpose.

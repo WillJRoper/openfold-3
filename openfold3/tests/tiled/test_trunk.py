@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-"""Tiled trunk matches stock ``OpenFold3.run_trunk`` (plan T5).
+"""Tiled trunk matches stock ``OpenFold3.run_trunk``.
 
 A reduced-depth OF3 with randomised weights, fp64 on CPU, 1-4 ranks. The
 batch exercises every pair feature: several chains (one cyclic, two copies of

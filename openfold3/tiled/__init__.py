@@ -3,5 +3,5 @@
 
 Pair-sized tensors are split into row panels across ranks (one rank per GPU,
 any number of nodes) and processed in tiles sized to each rank's memory. See
-``docs/tiled/PLAN.md``.
+``docs/tiled/README.md``.
 """

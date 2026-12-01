@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-"""Tiled triangle multiplication matches stock OpenFold3 (plan T2).
+"""Tiled triangle multiplication matches stock OpenFold3.
 
 fp64 on CPU, 1-4 ranks, uneven panels, minimum tiles and channel chunks,
 masked padding, against both stock code paths: the training path and the

@@ -2,7 +2,7 @@
 """Every OpenFold3 attribute the tiled ops call into exists, with the expected shape.
 
 An upstream rename or restructure fails here, in one place, instead of deep
-inside a tiled op (plan §4.2).
+inside a tiled op.
 """
 
 from openfold3.core.model.latent.pairformer import PairFormerBlock

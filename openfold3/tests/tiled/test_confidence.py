@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-"""Tiled confidence heads and scores match stock (plan T7).
+"""Tiled confidence heads and scores match stock.
 
 Stock ``aux_heads`` + ``get_confidence_scores`` against ``tiled.confidence``:
 reduced OF3 with random weights (``test_trunk``), random trunk outputs and

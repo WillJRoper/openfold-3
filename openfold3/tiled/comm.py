@@ -4,12 +4,12 @@
 ``Comm`` has four operations: a paired send/receive, all-gather, broadcast and
 barrier. ``SingleComm`` serves one rank with no library; ``TorchComm`` wraps
 ``torch.distributed`` (NCCL on CUDA, gloo on CPU). An ``mpi4py`` backend can
-sit behind the same interface if ever needed (plan §4.7).
+sit behind the same interface if ever needed.
 
-``ring`` and ``transpose`` are the patterns the tiled ops use (plan §4.1).
+``ring`` and ``transpose`` are the patterns the tiled ops use.
 Both are synchronous for now: a hop finishes before the caller computes on it.
-# ponytail: no overlap of communication with compute yet; T1.5 measures
-# whether it matters and adds a prefetching ring if so.
+# ponytail: no overlap of communication with compute yet; add a prefetching
+# ring if profiles show the exchange matters.
 """
 
 import io
@@ -85,7 +85,7 @@ class TorchComm(Comm):
     group must already be initialised, or ``init`` creates one.
 
     NCCL moves only GPU tensors, so host-tier tensors are staged through a
-    device buffer (the plan's bounce buffers, §4.7) and results copied back.
+    device buffer (a bounce buffer) and results copied back.
     # ponytail: the bounce buffer is allocated per call; preallocate it from
     # a fixed budget if allocation shows up in profiles.
     """
@@ -114,7 +114,7 @@ class TorchComm(Comm):
             backend: ``nccl`` or ``gloo``; defaults to NCCL when CUDA is available.
             timeout_min: How long ranks wait for each other, here and in every
                 collective. Long, because the other ranks wait in this call
-                while rank 0 runs the stock front end (plan §4.5).
+                while rank 0 runs the stock front end.
 
         Returns:
             The communicator.
@@ -139,7 +139,7 @@ class TorchComm(Comm):
 
     def exchange(self, send, dst, recv, src):
         if dst == src == self.rank:
-            recv.copy_(send)  # gloo crashes on a self-send (docs/tiled/measurements.md)
+            recv.copy_(send)  # gloo crashes on a self-send
             return
         buf = self._staged(recv)
         ops = [

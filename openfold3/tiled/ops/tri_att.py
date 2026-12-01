@@ -29,7 +29,7 @@ import torch
 from openfold3.tiled.comm import Comm, gather_rows, transpose
 from openfold3.tiled.store import PairArray
 
-# Kernel choices OF3's Attention accepts, in the order tried (plan §4.3).
+# Kernel choices OF3's Attention accepts, in the order tried.
 BACKENDS = {
     "cueq": {"use_cueq_triangle_kernels": True},
     "triton": {"use_triton_triangle_kernels": True},

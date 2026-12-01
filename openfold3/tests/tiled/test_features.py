@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-"""Per-tile pair features equal the stock dense ones (plan T5, §4.5)."""
+"""Per-tile pair features equal the stock dense ones."""
 
 import pytest
 import torch
