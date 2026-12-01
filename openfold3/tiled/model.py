@@ -94,9 +94,7 @@ def token_vectors(batch: dict, n_pad: int, device) -> dict:
     return tok
 
 
-def input_embedder(
-    comm: Comm, emb, batch: dict, part: Partition, rank: int, *, tile_rows, device
-):
+def input_embedder(comm: Comm, emb, batch: dict, part: Partition, *, device):
     """Tiled ``InputEmbedderAllAtom``.
 
     Args:
@@ -105,8 +103,6 @@ def input_embedder(
         batch: Stock feature dict with batch size 1 (atom features needed on
             rank 0 only).
         part: Token partition.
-        rank: This rank.
-        tile_rows: Rows per tile (relpos is rows x N x 139 channels).
         device: Compute device.
 
     Returns:
@@ -185,13 +181,7 @@ def run_trunk(
     kw = {"chunk": chunk, "tile_rows": tile_rows, "device": device, "flags": flags}
 
     s_input, s_init, z_init = input_embedder(
-        comm,
-        model.input_embedder,
-        batch,
-        part,
-        rank,
-        tile_rows=tile_rows,
-        device=device,
+        comm, model.input_embedder, batch, part, device=device
     )
     dtype = s_init.dtype
     token_mask = _pad(batch["token_mask"][0].to(device, dtype), n_pad)
