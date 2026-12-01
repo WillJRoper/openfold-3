@@ -89,3 +89,53 @@ def test_choose_backend_on_gpu_prefers_a_fused_kernel():
     name, _, timings = choose_backend(mod, torch.randn(8, 2048, 128), "cuda")
     print("backend timings", {k: f"{v * 1e3:.1f} ms" for k, v in timings.items()})
     assert name in ("cueq", "triton", "deepspeed")
+
+
+def test_diffusion_bias_cache_on_host_matches_device(monkeypatch):
+    from openfold3.core.model.structure.diffusion_module import create_noise_schedule
+    from openfold3.tests.tiled.test_trunk import _batch, _model
+    from openfold3.tiled.comm import SingleComm
+    from openfold3.tiled.diffusion import sample_diffusion
+
+    model, n = _model().cuda(), 40
+    batch = {
+        k: v.cuda() if torch.is_tensor(v) else v
+        for k, v in _batch(n, n_msa=9, n_templ=2).items()
+    }
+    g = torch.Generator().manual_seed(4)
+    c_in = model.input_embedder.linear_s.weight.shape[1]
+    c_s = model.layer_norm_s.weight.shape[0]
+    c_z = model.layer_norm_z.weight.shape[0]
+    dt = model.layer_norm_s.weight.dtype
+    s_input = torch.randn(n, c_in, generator=g, dtype=dt).cuda()
+    s = torch.randn(n, c_s, generator=g, dtype=dt).cuda()
+    z = torch.randn(n, n, c_z, generator=g, dtype=dt)
+    sched = create_noise_schedule(
+        no_rollout_steps=3,
+        **model.config.architecture.noise_schedule,
+        dtype=dt,
+        device="cuda",
+    )
+    part = Partition(n, 1)
+    z_pad = torch.zeros(part.n_pad, part.n_pad, c_z, dtype=dt)
+    z_pad[:n, :n] = z
+    out = {}
+    for host in (False, True):  # OF3_TILED_BIAS_HOST forces the host tier
+        if host:
+            monkeypatch.setenv("OF3_TILED_BIAS_HOST", "1")
+        zp = PairArray.from_full(z_pad.cuda(), part, 0)
+        torch.manual_seed(3)
+        with torch.no_grad():
+            out[host] = sample_diffusion(
+                SingleComm(),
+                model,
+                batch,
+                s_input,
+                s,
+                zp,
+                sched,
+                2,
+                tile_rows=16,
+                device="cuda",
+            )
+    torch.testing.assert_close(out[True], out[False], rtol=0, atol=0)
