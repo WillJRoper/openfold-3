@@ -240,15 +240,7 @@ def _one(comm, runner, lm, model, batch, kw, a) -> bool:
     out = predict(comm, model, mine, ckpt=ckpt, **kw)
     if out is None or rank != 0:
         return out is not None
-    settings = runner.output_writer_settings.model_dump()
-    if n > NPZ_TOKEN_CUTOFF:
-        if settings.get("full_confidence_output_format") == "json":
-            logger.warning("%d tokens: writing full PAE/PDE as npz, not json", n)
-            settings["full_confidence_output_format"] = "npz"
-        for k in ("write_features", "write_latent_outputs"):
-            if settings.get(k):
-                logger.warning("%d tokens: %s refused (N² tensors)", n, k)
-                settings[k] = False
+    settings = _writer_settings(runner.output_writer_settings.model_dump(), n)
     writer = OF3OutputWriter(output_dir=runner.output_dir, **settings)
     outputs = {"atom_positions_predicted": out["positions"].cpu()}
     batch = {k: v.unsqueeze(1) if torch.is_tensor(v) else v for k, v in batch.items()}
@@ -260,6 +252,19 @@ def _one(comm, runner, lm, model, batch, kw, a) -> bool:
     if ckpt is not None:
         shutil.rmtree(ckpt, ignore_errors=True)
     return True
+
+
+def _writer_settings(settings: dict, n: int) -> dict:
+    """Stock writer settings, with N² outputs made safe above NPZ_TOKEN_CUTOFF."""
+    if n > NPZ_TOKEN_CUTOFF:
+        if settings.get("full_confidence_output_format") == "json":
+            logger.warning("%d tokens: writing full PAE/PDE as npz, not json", n)
+            settings["full_confidence_output_format"] = "npz"
+        for k in ("write_features", "write_latent_outputs"):
+            if settings.get(k):
+                logger.warning("%d tokens: %s refused (N² tensors)", n, k)
+                settings[k] = False
+    return settings
 
 
 if __name__ == "__main__":  # template preprocessing uses a forkserver pool
