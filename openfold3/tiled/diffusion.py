@@ -101,7 +101,7 @@ def _bias_tier(nbytes: int, device) -> torch.device:
     Host-tier biases are copied to the device one block at a time, each step:
     on GH200 that is the 450 GB/s chip-to-chip link (about 0.13 s per step
     for 60 GB).
-    # ponytail: free-memory check now; the planner (plan §4.4) decides later.
+    # ponytail: free-memory check at run time; plan.json replay (plan §4.4) is not built.
     """
     device = torch.device(device)
     if device.type != "cuda":

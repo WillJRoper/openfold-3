@@ -32,7 +32,7 @@ def map_tiles(
             ``[rows, cols]`` pair mask) to ``[rows, cols, C_out]``.
         src: Input panel.
         out: Output panel on the same partition and rank.
-        tile: (rows, cols) per tile, e.g. from ``planner.pointwise_tile``.
+        tile: (rows, cols) per tile.
         device: Compute device; tiles on other tiers are streamed to it.
         *extra: Further input panels, tiled the same way.
     """

@@ -87,7 +87,7 @@ class TorchComm(Comm):
     NCCL moves only GPU tensors, so host-tier tensors are staged through a
     device buffer (the plan's bounce buffers, §4.7) and results copied back.
     # ponytail: the bounce buffer is allocated per call; preallocate it from
-    # the planner's budget if allocation shows up in T1.5 profiles.
+    # a fixed budget if allocation shows up in profiles.
     """
 
     def __init__(self):
