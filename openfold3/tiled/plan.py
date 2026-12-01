@@ -78,8 +78,8 @@ def main():
     per = min(best, 2 if a.gpu == "gh200" else 4)
     print(
         f"\nsuggest P = {best} (the smallest that fits; more ranks are faster):\n"
-        f"  sbatch -N {nodes} --ntasks-per-node {per} --gres gpu:{per} "
-        "bmrc/openfold3/tiled_inference.sh INPUT.json OUT ALIGNMENTS"
+        f"  sbatch -N {nodes} --ntasks-per-node {per} --gres gpu:{per} job.sh\n"
+        "  (job.sh as in docs/tiled/README.md)"
     )
 
 
