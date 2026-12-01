@@ -98,9 +98,8 @@ def pair_conditioning(
 def _bias_tier(nbytes: int, device) -> torch.device:
     """Device memory for the bias cache if it fits with headroom, else host.
 
-    Host-tier biases are copied to the device one block at a time, each step:
-    on GH200 that is the 450 GB/s chip-to-chip link (about 0.13 s per step
-    for 60 GB).
+    Host-tier biases are copied to the device one block at a time, each step,
+    so a step costs one pass of the cache over the host-device link.
     # ponytail: free-memory check at run time only; no up-front memory plan.
     """
     device = torch.device(device)
