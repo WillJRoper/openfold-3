@@ -83,9 +83,13 @@ def predict(
     """
     n = batch["token_mask"].shape[-1]
     part = Partition(n, comm.size)
+    # What each stage's output depends on, so a stale checkpoint is refused.
+    made_with = {"trunk": {"tokens": n, "cycles": num_cycles}}
+    made_with["diffusion"] = {**made_with["trunk"], "samples": n_samples}
     t0 = time.perf_counter()
     if ckpt is not None and checkpoint.done(ckpt, "trunk"):
         panels, rep = checkpoint.load(comm, ckpt, "trunk", device)
+        _same(ckpt, "trunk", rep, made_with)
         z, s_input, s = panels["z"], rep["s_input"].to(device), rep["s"].to(device)
     else:
         s_input, s, z = run_trunk(
@@ -99,7 +103,7 @@ def predict(
             flags=flags,
         )
         if ckpt is not None:
-            rep = {"s_input": s_input.cpu(), "s": s.cpu()}
+            rep = {"s_input": s_input.cpu(), "s": s.cpu(), **made_with["trunk"]}
             checkpoint.save(comm, ckpt, "trunk", part, {"z": z}, rep)
     _report(comm, "trunk", t0, device)
     t0 = time.perf_counter()
@@ -110,7 +114,9 @@ def predict(
     s_input, s, z.local = s_input.to(dtype), s.to(dtype), z.local.to(dtype)
 
     if ckpt is not None and checkpoint.done(ckpt, "diffusion"):
-        x = checkpoint.load(comm, ckpt, "diffusion", device)[1]["positions"].to(device)
+        rep = checkpoint.load(comm, ckpt, "diffusion", device)[1]
+        _same(ckpt, "diffusion", rep, made_with)
+        x = rep["positions"].to(device)
         if torch.device(device).type == "cuda":  # as sample_diffusion leaves it
             z.local = z.local.to("cpu").pin_memory()
     else:
@@ -130,7 +136,8 @@ def predict(
                 device=device,
             )
         if ckpt is not None:
-            checkpoint.save(comm, ckpt, "diffusion", part, {}, {"positions": x.cpu()})
+            rep = {"positions": x.cpu(), **made_with["diffusion"]}
+            checkpoint.save(comm, ckpt, "diffusion", part, {}, rep)
     _report(comm, "diffusion", t0, device)
     t0 = time.perf_counter()
     if stop_after == "diffusion":
@@ -153,3 +160,13 @@ def predict(
     if res is not None:
         out["confidence_scores"] = res[0]
     return out
+
+
+def _same(ckpt, stage: str, rep: dict, made_with: dict) -> None:
+    """Raises if ``stage``'s checkpoint was made for another input or settings."""
+    saved = {k: rep.get(k) for k in made_with[stage]}
+    if saved != made_with[stage]:
+        raise ValueError(
+            f"{ckpt}: {stage} checkpoint was made with {saved}, this run has "
+            f"{made_with[stage]}; delete it or rerun with the original settings"
+        )

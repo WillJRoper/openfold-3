@@ -17,7 +17,7 @@ from openfold3.tiled.model import share_batch
 from openfold3.tiled.predict import predict
 
 
-def _job(comm, n, ckpt, stop_after, out):
+def _job(comm, n, ckpt, stop_after, out, cycles=1):
     sample_ranking.compute_disorder = _disorder  # needs an AtomArray
     model, batch = _model(), _batch(n, n_msa=9, n_templ=2)
     batch["atom_array"] = [None]
@@ -35,7 +35,7 @@ def _job(comm, n, ckpt, stop_after, out):
         comm,
         model,
         mine,
-        num_cycles=1,
+        num_cycles=cycles,
         noise_schedule=sched,
         n_samples=2,
         chunk=8,
@@ -69,3 +69,10 @@ def test_resume_matches_uninterrupted(tmp_path, before, after):
     torch.testing.assert_close(
         torch.load(tmp_path / "again.pt")["x"], got["x"], rtol=0, atol=0
     )
+
+
+def test_stale_checkpoint_refused(tmp_path):
+    ckpt = tmp_path / "ckpt"
+    run_ranks(1, _job, 29, ckpt, "trunk", None)
+    with pytest.raises(ValueError, match="trunk checkpoint was made with"):
+        run_ranks(1, _job, 29, ckpt, None, tmp_path / "out.pt", 2)
