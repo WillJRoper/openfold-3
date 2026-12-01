@@ -111,6 +111,8 @@ def predict(
 
     if ckpt is not None and checkpoint.done(ckpt, "diffusion"):
         x = checkpoint.load(comm, ckpt, "diffusion", device)[1]["positions"].to(device)
+        if torch.device(device).type == "cuda":  # as sample_diffusion leaves it
+            z.local = z.local.to("cpu").pin_memory()
     else:
         with torch.amp.autocast(
             device_type=torch.device(device).type, dtype=torch.float32
