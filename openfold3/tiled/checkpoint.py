@@ -56,9 +56,10 @@ def save(
             "world": part.world,
             "align": part.align,
             "rng": torch.get_rng_state(),
-            "cuda_rng": torch.cuda.get_rng_state_all()
+            # Rank 0's own GPU only: a resume may see a different set of GPUs.
+            "cuda_rng": torch.cuda.get_rng_state()
             if torch.cuda.is_available()
-            else [],
+            else None,
         }
         torch.save(meta, d / f"{stage}.meta.pt")
     comm.barrier()
@@ -100,6 +101,6 @@ def load(comm: Comm, directory: Path, stage: str, device) -> tuple[dict, dict]:
             ]
     if comm.rank == 0:
         torch.set_rng_state(meta["rng"])
-        if meta["cuda_rng"] and torch.cuda.is_available():
-            torch.cuda.set_rng_state_all(meta["cuda_rng"])
+        if meta["cuda_rng"] is not None and torch.cuda.is_available():
+            torch.cuda.set_rng_state(meta["cuda_rng"])
     return out, meta["replicated"]
