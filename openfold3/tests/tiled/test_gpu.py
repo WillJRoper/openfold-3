@@ -7,7 +7,7 @@ import torch
 from openfold3.core.model.layers.transition import SwiGLUTransition
 from openfold3.tiled.layout import Partition
 from openfold3.tiled.ops.pointwise import map_tiles
-from openfold3.tiled.store import PairArray
+from openfold3.tiled.store import PairArray, stream_tiles
 
 pytestmark = [
     pytest.mark.gpu,
@@ -34,6 +34,14 @@ def test_transition_on_gpu(tier):
             torch.testing.assert_close(
                 out.local.cuda(), want[part.rows(rank)], rtol=1e-6, atol=1e-5
             )
+
+
+def test_device_tiles_are_views():
+    part = Partition(100, 1)
+    a = PairArray.empty(part, 0, (4,), device="cuda")
+    for device in ("cuda", "cuda:0", torch.device("cuda")):  # as run.py passes it
+        _, _, t = next(stream_tiles(a, part.tiles(0, 8, part.n_pad), device))
+        assert t.data_ptr() == a.local.data_ptr()
 
 
 @pytest.mark.parametrize("outgoing", [True, False])

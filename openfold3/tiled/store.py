@@ -97,6 +97,8 @@ def stream_tiles(
         (rows, cols, tile): The slices and the tile on ``device``.
     """
     device = torch.device(device)
+    if device.type == "cuda" and device.index is None:  # tensors report cuda:N
+        device = torch.device("cuda", torch.cuda.current_device())
     if array.local.device == device:
         for rows, cols in tiles:
             yield rows, cols, array.tile(rows, cols)
