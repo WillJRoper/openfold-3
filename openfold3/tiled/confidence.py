@@ -300,9 +300,13 @@ def confidence(
             pae_k[lr] = probs_to_expected_error(p, **pae_cfg)
             sum_k[lr] += torch.einsum("rjb,jc->rcb", p, in_chain[c])
         del zk
-        pae.append(gather_rows(comm, part, pae_k)[:n, :n])
-        pde.append(gather_rows(comm, part, pde_k)[:n, :n])
-        sums.append(gather_rows(comm, part, sum_k)[:n])
+        # Collective on every rank, but only rank 0 keeps the N² results.
+        full = [gather_rows(comm, part, t) for t in (pae_k, pde_k, sum_k)]
+        if rank == 0:
+            pae.append(full[0][:n, :n])
+            pde.append(full[1][:n, :n])
+            sums.append(full[2][:n])
+        del full
         gpde.append(torch.stack(comm.all_gather(num_den)).sum(0))
 
     if rank != 0:
