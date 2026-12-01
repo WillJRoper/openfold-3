@@ -54,13 +54,13 @@ Stock options, same meaning: `--query_json`, `--runner_yaml`,
 ### Choosing the number of GPUs
 
 ```bash
-python -m openfold3.tiled.plan --tokens 12480 --gpu gh200   # or a100
+python -m openfold3.tiled.plan --tokens 12480 --gpu_mem 80 --gpus_per_node 4
 ```
 
-Runs without a GPU. Prints predicted peak memory per GPU per stage and run
-time for each GPU count, then the smallest count that fits and its `sbatch`
-line. Calibrated on GH200 with plain kernels and 3 recycles (`--recycles N` if
-`runner.yml` differs); it can read a few percent low, so leave headroom.
+Runs without a GPU. For each GPU count it prints the predicted peak memory per
+GPU of each stage, then the smallest count that fits in `--gpu_mem` (usable
+GiB per GPU). The model can read a few percent low, so leave headroom. Run
+time is not predicted; it grows as about N³ / GPUs.
 
 ### Long runs and queue limits
 
