@@ -240,14 +240,18 @@ def _single_conditioning(dc, t, s_input, s_trunk, token_mask):
     return si
 
 
-def _transformer(comm: Comm, dt, part, a, s, token_mask, biases):
+def _transformer(comm: Comm, dt, part, a, s, token_mask, biases, tile_rows):
     """``DiffusionTransformer`` with each rank attending its query rows.
+
+    Queries go ``tile_rows`` at a time, so the fp32 scores are
+    ``[S, H, tile_rows, n_pad]``, not ``[S, H, rows, n_pad]``.
 
     Args:
         a: ``[1, S, n_pad, c_token]`` replicated.
         s: ``[1, n_pad, c_s]`` conditioned single, replicated.
         token_mask: ``[1, n_pad]``.
         biases: Per-block ``[H, rows, n_pad]`` from ``pair_conditioning``.
+        tile_rows: Query rows per attention call.
     """
     rows = part.rows(comm.rank)
     for blk, bias in zip(dt.blocks, biases, strict=True):
@@ -255,11 +259,23 @@ def _transformer(comm: Comm, dt, part, a, s, token_mask, biases):
         x = apb.layer_norm_a(a, s)
         mask = token_mask.expand(*x.shape[:-2], -1)
         mask_bias = (apb.inf * (mask - 1))[..., None, None, :]
-        o = apb.mha(
-            q_x=x[..., rows, :],
-            kv_x=x,
-            biases=[mask_bias, bias[None].to(x.device, non_blocking=True)],
-            use_high_precision=True,
+        q = x[..., rows, :]
+        o = torch.cat(
+            [
+                apb.mha(
+                    q_x=q[..., lo : lo + tile_rows, :],
+                    kv_x=x,
+                    biases=[
+                        mask_bias,
+                        bias[None, :, lo : lo + tile_rows].to(
+                            x.device, non_blocking=True
+                        ),
+                    ],
+                    use_high_precision=True,
+                )
+                for lo in range(0, max(bias.shape[1], 1), tile_rows)
+            ],
+            dim=-2,
         )
         o = gather_rows(comm, part, o.movedim(-2, 0).contiguous()).movedim(0, -2)
         a = a + torch.sigmoid(apb.linear_ada_out(s)) * o
@@ -361,7 +377,7 @@ def sample_diffusion(
         )
         a = a + dm.linear_s(dm.layer_norm_s(si))
         a = _transformer(
-            comm, dm.diffusion_transformer, part, a, si, token_mask, biases
+            comm, dm.diffusion_transformer, part, a, si, token_mask, biases, tile_rows
         )
         a = dm.layer_norm_a(a)[..., :n, :]
         if rank == 0:
