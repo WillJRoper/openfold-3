@@ -73,3 +73,16 @@ def test_writer_settings_by_size():
         "write_features": False,
         "write_latent_outputs": False,
     }
+
+
+def test_run_openfold_forwards_to_tiled_commands():
+    from click.testing import CliRunner
+
+    from openfold3.run_openfold import cli
+
+    r = CliRunner().invoke(
+        cli, ["predict-tiled", "--query_json", "q.json", "--stop_after", "trunk"]
+    )
+    assert "needs --checkpoint" in str(r.exception)
+    r = CliRunner().invoke(cli, ["plan-tiled", "--tokens", "1000", "--gpu_mem", "80"])
+    assert r.exit_code == 0 and "smallest P that fits: 1" in r.output

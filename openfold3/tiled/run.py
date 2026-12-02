@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-"""``python -m openfold3.tiled.run``: stock ``run_openfold predict``, tiled.
+"""``run_openfold predict-tiled``: stock ``run_openfold predict``, tiled.
 
 Launch one process per GPU (``srun`` or ``torchrun``); any number of ranks,
 on any number of nodes. Inputs, runner YAML and outputs are stock's.
@@ -44,8 +44,10 @@ def _bool(v: str) -> bool:
     raise argparse.ArgumentTypeError(f"not a boolean: {v}")
 
 
-def _args():
-    p = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+def _args(argv=None):
+    p = argparse.ArgumentParser(
+        prog="run_openfold predict-tiled", description=__doc__.split("\n\n")[0]
+    )
     p.add_argument("--query_json", type=Path, required=True)
     p.add_argument("--runner_yaml", type=Path)
     p.add_argument("--inference_ckpt_path", type=Path)
@@ -84,7 +86,7 @@ def _args():
         choices=["trunk", "diffusion"],
         help="stop after this stage (needs --checkpoint)",
     )
-    return p.parse_args()
+    return p.parse_args(argv)
 
 
 def _runner(a):
@@ -117,8 +119,8 @@ def _runner(a):
     )
 
 
-def main():
-    a = _args()
+def main(argv=None):
+    a = _args(argv)
     if a.stop_after and not a.checkpoint:
         raise SystemExit("--stop_after needs --checkpoint")
     logging.basicConfig(level=logging.INFO)

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-"""``python -m openfold3.tiled.plan``: peak GPU memory per rank, and which P to use.
+"""``run_openfold plan-tiled``: peak GPU memory per rank, and which P to use.
 
 No GPU or model needed. For N tokens and P ranks, each stage's peak device
 memory per rank is modelled as
@@ -33,13 +33,15 @@ def estimate(n: int, p: int) -> dict:
     return {k: (c * sq / p + fixed) / 2**30 for k, c in CHANNELS.items()}
 
 
-def main():
-    ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+def main(argv=None):
+    ap = argparse.ArgumentParser(
+        prog="run_openfold plan-tiled", description=__doc__.split("\n\n")[0]
+    )
     ap.add_argument("--tokens", type=int, required=True)
     ap.add_argument("--gpu_mem", type=float, required=True, help="usable GiB per GPU")
     ap.add_argument("--gpus_per_node", type=int, help="print a node layout too")
     ap.add_argument("--max_p", type=int, default=64)
-    a = ap.parse_args()
+    a = ap.parse_args(argv)
     print(f"{a.tokens} tokens, {a.gpu_mem:g} GiB usable per GPU")
     head = ("P", "trunk GiB", "diff GiB", "conf GiB", "fits")
     print(" ".join(f"{h:>{w}}" for h, w in zip(head, (3, 10, 9, 9, 5))))

@@ -336,5 +336,30 @@ def align_msa_server(
             )
 
 
+# Tiled commands keep their own argparse parsers; click forwards the arguments.
+_FORWARD = {
+    "context_settings": {"ignore_unknown_options": True},
+    "add_help_option": False,
+}
+
+
+@cli.command(**_FORWARD)
+@click.argument("args", nargs=-1, type=click.UNPROCESSED)
+def predict_tiled(args):
+    """Predict with the pair representation split across GPUs (see --help)."""
+    from openfold3.tiled.run import main
+
+    main(list(args))
+
+
+@cli.command(**_FORWARD)
+@click.argument("args", nargs=-1, type=click.UNPROCESSED)
+def plan_tiled(args):
+    """Peak GPU memory per rank for tiled predict, and how many GPUs to use."""
+    from openfold3.tiled.plan import main
+
+    main(list(args))
+
+
 if __name__ == "__main__":
     cli()
