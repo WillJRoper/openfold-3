@@ -30,10 +30,11 @@ srun --kill-on-bad-exit=1 python -m openfold3.tiled.run \
     --query_json query.json --runner_yaml runner.yml --output_dir out
 ```
 
-`torchrun --nproc-per-node 4 -m openfold3.tiled.run ...` also works; one task
-runs without a process group. Keep `--kill-on-bad-exit=1` (torchrun does this
-by default): otherwise, when one rank fails, the rest wait out a 2-hour
-collective timeout.
+`torchrun --nproc-per-node 4 -m openfold3.tiled.run ...` also works, and one
+GPU needs no launcher. Each task uses GPU number `LOCAL_RANK` (or
+`SLURM_LOCALID`), so every task must see all of its node's GPUs: do not bind
+GPUs per task. Keep `--kill-on-bad-exit=1` (torchrun does this by default):
+otherwise, when one rank fails, the rest wait out a 2-hour timeout.
 
 ### Options
 
@@ -44,8 +45,8 @@ Stock options, same meaning: `--query_json`, `--runner_yaml`,
 
 | Tiled option | Default | Meaning |
 |---|---|---|
-| `--attention` | `plain` | Triangle-attention kernel: `plain`, `cueq`, `triton`, `deepspeed`, `lma`. `plain` reproduces stock OpenFold3 with plain kernels; the others are faster but change results by more than stock's own run-to-run noise. |
-| `--tile_rows` | 64 | Rows per tile; fewer uses less memory. |
+| `--attention` | `plain` | Triangle-attention kernel: `plain`, `cueq`, `triton`, `deepspeed`, `lma`. `plain` matches stock OpenFold3 with plain kernels; the others are faster but differ from it by more than stock's run-to-run noise. |
+| `--tile_rows` | 64 | Rows per tile; fewer uses less memory but runs slower. |
 | `--chunk` | 32 | Channel chunk for triangle multiplication. |
 | `--checkpoint` | off | Save trunk and diffusion outputs so a killed job can resume. |
 | `--stop_after` | none | `trunk` or `diffusion`: stop after that stage. Needs `--checkpoint`. |
@@ -59,14 +60,16 @@ python -m openfold3.tiled.plan --tokens 12480 --gpu_mem 80 --gpus_per_node 4
 
 Runs without a GPU. For each GPU count it prints the predicted peak memory per
 GPU of each stage, then the smallest count that fits in `--gpu_mem` (usable
-GiB per GPU). The model can read a few percent low, so leave headroom. Run
-time is not predicted; it grows as about N³ / GPUs.
+GiB per GPU). Where the diffusion bias cache would move to host memory, it
+prints the host memory needed. The model can read a few percent low, so leave
+headroom. Run time is not predicted; it grows as about N³ / GPUs.
 
 ### Long runs and queue limits
 
 `--checkpoint` saves each finished stage to
 `OUTPUT_DIR/.tiled_ckpt/QUERY_seed_SEED/`; a rerun with the same arguments, on
-any number of GPUs, resumes from it. Add `--stop_after` to split one
+any number of GPUs, resumes from it; a checkpoint whose token, recycle or
+sample count differs is refused. Add `--stop_after` to split one
 prediction across jobs, e.g. the trunk in one and the rest in the next. The
 checkpoint is deleted once outputs are written. A trunk checkpoint is the
 fp32 pair representation (about 80 GB at 12,500 tokens): use scratch storage.
@@ -79,7 +82,8 @@ compressed `npz` instead of JSON, and `write_features` and
 
 ## Limitations
 
-- Pocket-constrained sampling is not supported.
+- Pocket-constrained sampling is not supported; such queries are refused
+  before the trunk runs.
 - An error in one query ends the run; stock skips that query and continues.
 - Tile and chunk sizes are set by hand. The only automatic memory decision is
   moving the diffusion bias cache to host memory when the GPU is short.
