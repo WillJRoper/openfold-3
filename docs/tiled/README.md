@@ -16,6 +16,18 @@ Or put a checkout of this branch first on `PYTHONPATH` over an existing
 install or container of the same upstream version (under Apptainer, set
 `APPTAINERENV_PYTHONPATH` and bind the checkout).
 
+## Choosing the number of GPUs
+
+```bash
+python -m openfold3.tiled.plan --tokens 12480 --gpu_mem 80 --gpus_per_node 4
+```
+
+Runs without a GPU. For each GPU count it prints the predicted peak memory per
+GPU of each stage, then the smallest count that fits in `--gpu_mem` (usable
+GiB per GPU). Where the diffusion bias cache would move to host memory, it
+prints the host memory needed. The model can read a few percent low, so leave
+headroom. Run time is not predicted; it grows as about tokens³ / GPUs.
+
 ## Running
 
 Launch one task per GPU. Under Slurm:
@@ -30,11 +42,12 @@ srun --kill-on-bad-exit=1 python -m openfold3.tiled.run \
     --query_json query.json --runner_yaml runner.yml --output_dir out
 ```
 
-`torchrun --nproc-per-node 4 -m openfold3.tiled.run ...` also works, and one
-GPU needs no launcher. Each task uses GPU number `LOCAL_RANK` (or
-`SLURM_LOCALID`), so every task must see all of its node's GPUs: do not bind
-GPUs per task. Keep `--kill-on-bad-exit=1` (torchrun does this by default):
-otherwise, when one rank fails, the rest wait out a 2-hour timeout.
+- `torchrun --nproc-per-node 4 -m openfold3.tiled.run ...` also works; one GPU
+  needs no launcher.
+- Each task uses GPU number `LOCAL_RANK` (or `SLURM_LOCALID`), so every task
+  must see all of its node's GPUs: do not bind GPUs per task.
+- Keep `--kill-on-bad-exit=1` (torchrun does this by default): otherwise, when
+  one rank fails, the rest wait out a 2-hour timeout.
 
 ### Options
 
@@ -52,27 +65,18 @@ Stock options, same meaning: `--query_json`, `--runner_yaml`,
 | `--stop_after` | none | `trunk` or `diffusion`: stop after that stage. Needs `--checkpoint`. |
 | `--deterministic` | off | Deterministic kernels where PyTorch has them. With the same seed, rank count and hardware, runs repeat bitwise unless PyTorch warned of an op without one. Slower. |
 
-### Choosing the number of GPUs
-
-```bash
-python -m openfold3.tiled.plan --tokens 12480 --gpu_mem 80 --gpus_per_node 4
-```
-
-Runs without a GPU. For each GPU count it prints the predicted peak memory per
-GPU of each stage, then the smallest count that fits in `--gpu_mem` (usable
-GiB per GPU). Where the diffusion bias cache would move to host memory, it
-prints the host memory needed. The model can read a few percent low, so leave
-headroom. Run time is not predicted; it grows as about N³ / GPUs.
-
 ### Long runs and queue limits
 
 `--checkpoint` saves each finished stage to
-`OUTPUT_DIR/.tiled_ckpt/QUERY_seed_SEED/`; a rerun with the same arguments, on
-any number of GPUs, resumes from it; a checkpoint whose token, recycle or
-sample count differs is refused. Add `--stop_after` to split one
-prediction across jobs, e.g. the trunk in one and the rest in the next. The
-checkpoint is deleted once outputs are written. A trunk checkpoint is the
-fp32 pair representation (about 80 GB at 12,500 tokens): use scratch storage.
+`OUTPUT_DIR/.tiled_ckpt/QUERY_seed_SEED/`.
+
+- A rerun with the same arguments, on any number of GPUs, resumes from it. A
+  checkpoint whose token, recycle or sample count differs is refused.
+- Add `--stop_after` to split one prediction across jobs, e.g. the trunk in
+  one and the rest in the next.
+- The checkpoint is deleted once outputs are written.
+- A trunk checkpoint is the fp32 pair representation (about 80 GB at 12,500
+  tokens): use scratch storage.
 
 ## Outputs
 
