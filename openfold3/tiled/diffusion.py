@@ -242,17 +242,19 @@ def _single_conditioning(dc, t, s_input, s_trunk, token_mask):
 def _transformer(comm: Comm, dt, part, a, s, token_mask, biases, tile_rows):
     """``DiffusionTransformer`` with each rank attending its query rows.
 
-    Queries go ``tile_rows`` at a time, so the fp32 scores are
-    ``[S, H, tile_rows, n_pad]``, not ``[S, H, rows, n_pad]``.
+    Queries go in blocks of at least ``tile_rows``, sized so the fp32
+    scores ``[S, H, block, n_pad]`` stay near 1 GiB.
 
     Args:
         a: ``[1, S, n_pad, c_token]`` replicated.
         s: ``[1, n_pad, c_s]`` conditioned single, replicated.
         token_mask: ``[1, n_pad]``.
         biases: Per-block ``[H, rows, n_pad]`` from ``pair_conditioning``.
-        tile_rows: Query rows per attention call.
+        tile_rows: Minimum query rows per attention call.
     """
     rows = part.rows(comm.rank)
+    # a.shape[:-1].numel() * H * 4 B = score bytes per query row.
+    block = max(tile_rows, 2**30 // (4 * a.shape[:-1].numel() * biases[0].shape[0]))
     for blk, bias in zip(dt.blocks, biases, strict=True):
         apb = blk.attention_pair_bias
         x = apb.layer_norm_a(a, s)
@@ -262,17 +264,15 @@ def _transformer(comm: Comm, dt, part, a, s, token_mask, biases, tile_rows):
         o = torch.cat(
             [
                 apb.mha(
-                    q_x=q[..., lo : lo + tile_rows, :],
+                    q_x=q[..., lo : lo + block, :],
                     kv_x=x,
                     biases=[
                         mask_bias,
-                        bias[None, :, lo : lo + tile_rows].to(
-                            x.device, non_blocking=True
-                        ),
+                        bias[None, :, lo : lo + block].to(x.device, non_blocking=True),
                     ],
                     use_high_precision=True,
                 )
-                for lo in range(0, max(bias.shape[1], 1), tile_rows)
+                for lo in range(0, max(bias.shape[1], 1), block)
             ],
             dim=-2,
         )
