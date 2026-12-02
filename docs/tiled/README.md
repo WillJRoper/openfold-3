@@ -1,6 +1,6 @@
 # Tiled multi-GPU inference
 
-`python -m openfold3.tiled.run` is `run_openfold predict` with the pair
+`run_openfold predict-tiled` is `run_openfold predict` with the pair
 representation split across GPUs on one or more nodes, for inputs too large
 for one GPU (about 4,000 tokens and up). Weights, query JSON, runner YAML and
 outputs are as for `run_openfold predict`.
@@ -19,7 +19,7 @@ install or container of the same upstream version (under Apptainer, set
 ## Choosing the number of GPUs
 
 ```bash
-python -m openfold3.tiled.plan --tokens 12480 --gpu_mem 80 --gpus_per_node 4
+run_openfold plan-tiled --tokens 12480 --gpu_mem 80 --gpus_per_node 4
 ```
 
 Runs without a GPU. For each GPU count it prints the predicted peak memory per
@@ -38,12 +38,12 @@ Launch one task per GPU. Under Slurm:
 #SBATCH --gres gpu:2
 export MASTER_ADDR=$(scontrol show hostnames "$SLURM_JOB_NODELIST" | head -1)
 export MASTER_PORT=29500
-srun --kill-on-bad-exit=1 python -m openfold3.tiled.run \
+srun --kill-on-bad-exit=1 run_openfold predict-tiled \
     --query_json query.json --runner_yaml runner.yml --output_dir out
 ```
 
-- `torchrun --nproc-per-node 4 -m openfold3.tiled.run ...` also works; one GPU
-  needs no launcher.
+- `torchrun --nproc-per-node 4 --no-python run_openfold predict-tiled ...`
+  also works; one GPU needs no launcher.
 - Each task uses GPU number `LOCAL_RANK` (or `SLURM_LOCALID`), so every task
   must see all of its node's GPUs: do not bind GPUs per task.
 - Keep `--kill-on-bad-exit=1` (torchrun does this by default): otherwise, when

@@ -68,7 +68,7 @@ More information on how to customize your inference prediction can be found at o
 
 ## Multi-GPU inference for large inputs
 
-This fork adds `python -m openfold3.tiled.run`, which runs stock inference
+This fork adds `run_openfold predict-tiled`, which runs stock inference
 with the pair representation split across GPUs, for inputs too large for one
 GPU (about 4,000 tokens and up). See [docs/tiled/README.md](docs/tiled/README.md).
 
